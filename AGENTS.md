@@ -29,7 +29,9 @@ input.
 - **Code is the docs.** Put *why* in comments beside the code; keep
   `README.md` as an export/layout/command map and `AGENTS.md` for rules.
 - **Names and formatting.** Use kebab-case for files, modules, and options.
-  Format with `nix fmt` (`alejandra`).
+  Format with `nix fmt` (`pkgs.nixfmt-tree`, official RFC 166 `nixfmt` with
+  `[ whitespace ]` and `{ whitespace }`). `flake-file.formatter` uses its
+  built-in default `pkgs: pkgs.nixfmt` — do not override it.
 - **Scope and verification.** Treat docs-only requests as docs-only, keep
   rules with the component that owns them, and verify the requested outcome on
   the affected target before calling it fixed (reporting separately what was
@@ -52,12 +54,17 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 - **Auto-discovery (`import-tree`) & layout**: Every `.nix` file under
   `modules/` is imported automatically; prefix helper files or directories
   imported explicitly with `_` so `import-tree` skips them. Keep flake wiring
-  flat in `modules/` and put implementation details (including `dev-shells/`
-  with `nixd` + `alejandra`, never installed system-wide) in domain
-  directories.
+  flat in `modules/` and put implementation details (including `dev-shells/`,
+  never installed system-wide) in domain directories.
+- **Dev shell convention**: `modules/dev-shells/nix.nix` exposes
+  `devShells.<system>.nix` (aliased to `devShells.<system>.default`) and
+  inherits from [zoldt/dev.nix](https://github.com/zoldt/dev.nix)
+  (`inputsFrom = [ inputs.dev.devShells.${system}.nix ]` or includes
+  `inputs'.dev.packages.default`) so Trent's `nvf` Neovim, `nixd`, `nixfmt`,
+  and `nixfmt-tree` are always available in the shell.
 - **Flake output placement**: Use `flake.*` (no `perSystem`) for pure
   system-independent outputs; use `perSystem` for repo utilities
-  (`devShells.*`, `formatter = pkgs.alejandra`, standalone runnable
+  (`devShells.*`, `formatter = pkgs.nixfmt-tree`, standalone runnable
   `packages.<name>`). Expose runnable scripts/CLIs directly as
   `packages.<name>` rather than adding redundant `apps.<name>` wrappers.
 - **Enumerate every export in [README.md](README.md)**: list every reusable
@@ -66,7 +73,9 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   workflows cleanly before expanding them.
 - Author workflows in Nix via `actions-nix` (`flakeModules.default` or
   `actions-nix.lib.evalModule`), `flake-file` (`nix run .#write-flake`), and
-  `import-tree`. Never edit `flake.nix` or `.github/workflows/*.yml` by hand.
+  `import-tree`. Set
+  `flake-file.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";`.
+  Never edit `flake.nix` or `.github/workflows/*.yml` by hand.
 - Regenerate workflow YAML with `nix run .#render-workflows` and commit the
   rendered files.
 - **No git hooks**: keep `flake.actions-nix.pre-commit.enable = false` and
@@ -77,11 +86,12 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 - Write reusable workflows with `on.workflow_call`, typed `inputs`, minimal
   `permissions`, and no hardcoded repo names so callers invoke
   `uses: zoldt/.github/.github/workflows/<name>.yml@<sha>`.
+  `nix-fmt.yml` checks `nix fmt` using `nixfmt-tree`.
 
 ```text
 modules/
-  dendritic.nix       # flake-file + import-tree + actions.nix bootstrap, alejandra formatter
-  dev-shells/         # repo dev shell (nix.nix: nixd, alejandra)
+  dendritic.nix       # flake-file + import-tree + actions.nix bootstrap, nixfmt-tree formatter
+  dev-shells/         # repo dev shell (nix.nix: inherits zoldt/dev.nix)
   workflows/
     _shared.nix       # pinned third-party action SHAs
     <name>.nix        # one module per reusable workflow
