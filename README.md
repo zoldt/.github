@@ -8,7 +8,26 @@ repository rules, conventions, and verification workflow.
 
 > This repository is currently a docs-first scaffold. The next step is
 > initializing the flake (`flake-parts`, `flake-file`, `import-tree`,
-> `actions.nix`) and adding reusable workflows called across `zoldt/*`.
+> `actions.nix`) and stubbing the reusable workflows below.
+
+## Exports
+
+| Export | Kind | Initial stub | Purpose |
+| --- | --- | --- | --- |
+| `.github/workflows/nix-flake-check.yml` | Reusable workflow (`on.workflow_call`) | *(stub)* | Runs `nix flake check` |
+| `.github/workflows/nix-fmt.yml` | Reusable workflow (`on.workflow_call`) | *(stub)* | Checks `nix fmt` (`alejandra`) parity |
+| `.github/workflows/render-workflows.yml` | Reusable workflow (`on.workflow_call`) | *(stub)* | Checks committed `.github/workflows/*.yml` parity with `actions.nix` |
+| `.github/workflows/update-flake-lock.yml` | Reusable workflow (`on.workflow_call`) | *(stub)* | Opens automated `flake.lock` update PRs |
+| `packages.<system>.render-workflows` | Package (`actions.nix`) | *(from `actions.nix`)* | Renders `.github/workflows/*.yml` from Nix modules |
+| `checks.<system>.actions` | Check (`actions.nix`) | *(from `actions.nix`)* | `build.check self` parity check inside `nix flake check` |
+
+Calling from a `zoldt/*` repository (pin by full commit SHA):
+
+```yaml
+jobs:
+  check:
+    uses: zoldt/.github/.github/workflows/nix-flake-check.yml@<commit-sha>
+```
 
 ## Planned layout and commands
 
