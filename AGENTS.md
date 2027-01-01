@@ -15,14 +15,25 @@ input.
 ## Core principles
 
 - **One way to do each thing.** Follow these rules even when nearby code
-  doesn't; update `AGENTS.md` in the same change when a rule changes.
-- **Research upstream APIs before writing code.** Inspect actual exports,
-  options, and docs before writing custom glue or wrappers; prefer upstream
-  primitives and say what you checked if nothing fits.
+  doesn't; update `AGENTS.md` in the same change when a rule changes. Ask
+  before introducing a new recurring convention.
+- **Research upstream APIs before writing code.** Inspect actual public APIs,
+  top-level exports, helpers, and live docs before writing custom code,
+  wrappers, or glue — do not stop at the first snippet that appears to work.
+  Prefer nixpkgs packages, upstream NixOS / Home Manager options, Den
+  batteries (`den.batteries.*`), and built-in library helpers over custom code.
+  Do not write shell scripts or wrapper boilerplate when a pure flake output
+  (`flake.*` + `nix eval --raw`) or direct runnable package (`packages.<name>`)
+  already fits. When nothing upstream fits, briefly state what docs or exports
+  you checked and why before writing custom code.
 - **Code is the docs.** Put *why* in comments beside the code; keep
   `README.md` as an export/layout/command map and `AGENTS.md` for rules.
 - **Names and formatting.** Use kebab-case for files, modules, and options.
   Format with `nix fmt` (`alejandra`).
+- **Scope and verification.** Treat docs-only requests as docs-only, keep
+  rules with the component that owns them, and verify the requested outcome on
+  the affected target before calling it fixed (reporting separately what was
+  edited, checked, and activated).
 
 ## Look up current docs first
 
@@ -38,6 +49,17 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 
 ## Conventions and planned layout
 
+- **Auto-discovery (`import-tree`) & layout**: Every `.nix` file under
+  `modules/` is imported automatically; prefix helper files or directories
+  imported explicitly with `_` so `import-tree` skips them. Keep flake wiring
+  flat in `modules/` and put implementation details (including `dev-shells/`
+  with `nixd` + `alejandra`, never installed system-wide) in domain
+  directories.
+- **Flake output placement**: Use `flake.*` (no `perSystem`) for pure
+  system-independent outputs; use `perSystem` for repo utilities
+  (`devShells.*`, `formatter = pkgs.alejandra`, standalone runnable
+  `packages.<name>`). Expose runnable scripts/CLIs directly as
+  `packages.<name>` rather than adding redundant `apps.<name>` wrappers.
 - **Enumerate every export in [README.md](README.md)**: list every reusable
   workflow and flake output (`packages.<system>.render-workflows`,
   `checks.<system>.actions`), keep caller workflows thin, and stub initial
@@ -58,7 +80,8 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 
 ```text
 modules/
-  dendritic.nix       # flake-file + import-tree + actions.nix bootstrap, alejandra formatter, dev shell
+  dendritic.nix       # flake-file + import-tree + actions.nix bootstrap, alejandra formatter
+  dev-shells/         # repo dev shell (nix.nix: nixd, alejandra)
   workflows/
     _shared.nix       # pinned third-party action SHAs
     <name>.nix        # one module per reusable workflow
@@ -68,8 +91,8 @@ modules/
 
 - Stage new `.nix` and rendered `.yml` files explicitly by name
   (`git add <file>`, never `git add -A`) — flakes only see Git-tracked files.
-- Run `nix run .#render-workflows`, `nix fmt`, and `nix flake check` before
-  pushing.
+- Run `nix run .#render-workflows`, `nix fmt`, and `nix flake check`
+  (including `check-flake-file`) before pushing.
 - Land changes on `main` via pull requests on topic branches.
 - Use non-interactive shell flags (`cp -f`, `mv -f`, `rm -f`, `rm -rf`,
   `ssh -o BatchMode=yes`).
