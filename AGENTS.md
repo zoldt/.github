@@ -2,7 +2,7 @@
 
 Reusable GitHub Actions workflows and shared organization files for `zoldt/*`.
 Part of Trent's Nix fleet composed in [zoldt/zen](https://github.com/zoldt/zen);
-see [README.md](README.md) for layout and commands.
+see [README.md](README.md) for exports, layout, and commands.
 
 ## Scope and boundaries
 
@@ -20,7 +20,7 @@ input.
   options, and docs before writing custom glue or wrappers; prefer upstream
   primitives and say what you checked if nothing fits.
 - **Code is the docs.** Put *why* in comments beside the code; keep
-  `README.md` as a layout/command map and `AGENTS.md` for rules.
+  `README.md` as an export/layout/command map and `AGENTS.md` for rules.
 - **Names and formatting.** Use kebab-case for files, modules, and options.
   Format with `nix fmt` (`alejandra`).
 
@@ -38,6 +38,10 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 
 ## Conventions and planned layout
 
+- **Enumerate every export in [README.md](README.md)**: list every reusable
+  workflow and flake output (`packages.<system>.render-workflows`,
+  `checks.<system>.actions`), keep caller workflows thin, and stub initial
+  workflows cleanly before expanding them.
 - Author workflows in Nix via `actions-nix` (`flakeModules.default` or
   `actions-nix.lib.evalModule`), `flake-file` (`nix run .#write-flake`), and
   `import-tree`. Never edit `flake.nix` or `.github/workflows/*.yml` by hand.
