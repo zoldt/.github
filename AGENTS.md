@@ -1,16 +1,19 @@
 # Agent instructions
 
-Reusable GitHub Actions workflows and shared organization files for `zoldt/*`.
-Part of Trent's Nix fleet composed in [zoldt/zen](https://github.com/zoldt/zen);
-see [README.md](README.md) for exports, layout, and commands.
+Reusable GitHub Actions workflows, GitHub Terraform / OpenTofu (`terranix`,
+`github` provider), and shared organization files for `zoldt/*`. Part of
+Trent's Nix fleet composed in [zoldt/zen](https://github.com/zoldt/zen); see
+[README.md](README.md) for exports, layout, and commands.
 
 ## Scope and boundaries
 
 This repository owns reusable GitHub Actions workflows (`on.workflow_call`)
-authored with [nialov/actions.nix](https://github.com/nialov/actions.nix) and
-shared repo/community health files for `zoldt/*`. Do not put host configs,
-packages, Terraform stacks, or secrets here; never add `zoldt/zen` as a flake
-input.
+authored with [nialov/actions.nix](https://github.com/nialov/actions.nix),
+GitHub Terraform / OpenTofu stacks authored with
+[terranix](https://terranix.org) (`github` provider), and shared
+repo/community health files for `zoldt/*`. Put host configs and all other
+Terraform / OpenTofu stacks in `zoldt/zen` (`modules/infra/`), and do not put
+packages or secrets here; never add `zoldt/zen` as a flake input.
 
 ## Core principles
 
@@ -43,11 +46,13 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 
 - **Context7 MCP** (`https://mcp.context7.com/mcp`):
   - `/cachix/install-nix-action` — Nix installer action inputs
+  - `/terranix/terranix` — terranix module options and `flakeModule`
   - `/denful/flake-file` — declarative `flake.nix` generation
   - `/denful/import-tree` — module tree auto-discovery
 - **DeepWiki MCP** (`https://mcp.deepwiki.com/mcp`):
   - `nialov/actions.nix`
-- **Official docs**: https://flake.parts/options/actions-nix.html
+  - `terranix/terranix`
+- **Official docs**: https://flake.parts/options/actions-nix.html and https://terranix.org
 
 ## Conventions and planned layout
 
@@ -57,11 +62,12 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   flat in `modules/` and put implementation details (including `dev-shells/`,
   never installed system-wide) in domain directories.
 - **Dev shell convention**: `modules/dev-shells/nix.nix` exposes
-  `devShells.<system>.nix` (aliased to `devShells.<system>.default`) and
+  `devShells.<system>.nix` (aliased to `devShells.<system>.default`),
   inherits from [zoldt/dev.nix](https://github.com/zoldt/dev.nix)
   (`inputsFrom = [ inputs.dev.devShells.${system}.nix ]` or includes
-  `inputs'.dev.packages.default`) so Trent's `nvf` Neovim, `nixd`, `nixfmt`,
-  and `nixfmt-tree` are always available in the shell.
+  `inputs'.dev.packages.default`), and adds `pkgs.opentofu` so Trent's `nvf`
+  Neovim, `nixd`, `nixfmt`, and `nixfmt-tree` are always available in the
+  shell.
 - **Flake output placement**: Use `flake.*` (no `perSystem`) for pure
   system-independent outputs; use `perSystem` for repo utilities
   (`devShells.*`, `formatter = pkgs.nixfmt-tree`, standalone runnable
@@ -69,8 +75,8 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   `packages.<name>` rather than adding redundant `apps.<name>` wrappers.
 - **Enumerate every export in [README.md](README.md)**: list every reusable
   workflow and flake output (`packages.<system>.render-workflows`,
-  `checks.<system>.actions`), keep caller workflows thin, and stub initial
-  workflows cleanly before expanding them.
+  `packages.<system>.github`, `checks.<system>.actions`), keep caller workflows
+  thin, and stub initial workflows cleanly before expanding them.
 - Author workflows in Nix via `actions-nix` (`flakeModules.default` or
   `actions-nix.lib.evalModule`), `flake-file` (`nix run .#write-flake`), and
   `import-tree`. Set
@@ -87,14 +93,24 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   `permissions`, and no hardcoded repo names so callers invoke
   `uses: zoldt/.github/.github/workflows/<name>.yml@<sha>`.
   `nix-fmt.yml` checks `nix fmt` using `nixfmt-tree`.
+- **GitHub Terraform / OpenTofu (`terranix`)**: Import
+  `inputs.terranix.flakeModule` and configure `modules/infra/` with
+  `terraformWrapper.package = pkgs.opentofu`. Set
+  `terranix.exportDevShells = false` and `terranix.exportApps = false` (both
+  default to `true` upstream) so `terranix` exposes `packages.<system>.github`
+  (with `.plan`/`.apply`/`.destroy` passthru) cleanly without colliding with
+  `devShells.default` or adding redundant `apps`. Never commit `.tfstate`,
+  `.terraform/`, or plaintext credentials; never run `tofu apply` or
+  `tofu destroy` without explicit owner approval.
 
 ```text
 modules/
-  dendritic.nix       # flake-file + import-tree + actions.nix bootstrap, nixfmt-tree formatter
-  dev-shells/         # repo dev shell (nix.nix: inherits zoldt/dev.nix)
+  dendritic.nix       # flake-file + import-tree + actions.nix + terranix bootstrap, nixfmt-tree formatter
+  dev-shells/         # repo dev shell (nix.nix: inherits zoldt/dev.nix + opentofu)
   workflows/
     _shared.nix       # pinned third-party action SHAs
     <name>.nix        # one module per reusable workflow
+  infra/              # terranix wiring and github provider stack
 ```
 
 ## Workflow and verification
