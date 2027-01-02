@@ -60,7 +60,11 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   `modules/` is imported automatically; prefix helper files or directories
   imported explicitly with `_` so `import-tree` skips them. Keep flake wiring
   flat in `modules/` and put implementation details (including `dev-shells/`,
-  never installed system-wide) in domain directories.
+  never installed system-wide) in domain directories. Any module that only
+  exists to provide a function for other modules must live in a `lib/`
+  (auto-imported, exposing `flake.lib.*`) or `_lib/` (skipped by `import-tree`,
+  imported explicitly) directory, named `<function-name>.nix` in kebab-case
+  matching the function it provides.
 - **Dev shell convention**: `modules/dev-shells/nix.nix` exposes
   `devShells.<system>.nix` (aliased to `devShells.<system>.default`),
   inherits from [zoldt/dev.nix](https://github.com/zoldt/dev.nix)
@@ -111,6 +115,7 @@ Check live docs via `.mcp.json` or upstream before guessing options:
 ```text
 modules/
   dendritic.nix       # flake-file + import-tree + actions.nix + terranix bootstrap, nixfmt-tree formatter
+  lib/ / _lib/        # function-only helpers named <function-name>.nix (kebab-case)
   dev-shells/         # repo dev shell (nix.nix: inherits zoldt/dev.nix + opentofu)
   workflows/
     _shared.nix       # pinned third-party action SHAs
