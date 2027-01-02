@@ -78,30 +78,35 @@ Check live docs via `.mcp.json` or upstream before guessing options:
   `packages.<system>.github`, `checks.<system>.actions`), keep caller workflows
   thin, and stub initial workflows cleanly before expanding them.
 - Author workflows in Nix via `actions-nix` (`flakeModules.default` or
-  `actions-nix.lib.evalModule`), `flake-file` (`nix run .#write-flake`), and
-  `import-tree`. Set
-  `flake-file.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";`.
-  Never edit `flake.nix` or `.github/workflows/*.yml` by hand.
+  `actions-nix.lib.evalModule`), `flake-file`, and `import-tree`. Set
+  `flake-file.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";`
+  and use `github:denful/flake-file` (not the legacy `github:vic/flake-file`
+  redirect). Bootstrap a fresh repo once with
+  `nix flake init -t github:denful/flake-file#dendritic` (or a minimal
+  bootstrap `flake.nix` refreshed with `nix run .#write-flake`); thereafter
+  never edit `flake.nix` or `.github/workflows/*.yml` by hand.
 - Regenerate workflow YAML with `nix run .#render-workflows` and commit the
-  rendered files.
+  rendered files before running `nix flake check`.
 - **No git hooks**: keep `flake.actions-nix.pre-commit.enable = false` and
-  enforce rendered YAML parity in CI and `nix flake check` (via `actions.nix`'s
-  `build.check self`).
+  enforce rendered YAML parity explicitly in `perSystem.checks.actions = (inputs.actions-nix.lib.evalModule pkgs config.flake.actions-nix).config.build.check self;`
+  (`actions-nix.flakeModules.default` only auto-exports `packages.render-workflows`).
 - Pin every third-party action by full commit SHA (with a version tag comment)
   in `modules/workflows/_shared.nix`.
 - Write reusable workflows with `on.workflow_call`, typed `inputs`, minimal
   `permissions`, and no hardcoded repo names so callers invoke
   `uses: zoldt/.github/.github/workflows/<name>.yml@<sha>`.
-  `nix-fmt.yml` checks `nix fmt` using `nixfmt-tree`.
+  `nix-fmt.yml` checks formatting with `nix fmt -- --ci` (upstream
+  `nixfmt-tree` CI mode).
 - **GitHub Terraform / OpenTofu (`terranix`)**: Import
   `inputs.terranix.flakeModule` and configure `modules/infra/` with
   `terraformWrapper.package = pkgs.opentofu`. Set
   `terranix.exportDevShells = false` and `terranix.exportApps = false` (both
   default to `true` upstream) so `terranix` exposes `packages.<system>.github`
   (with `.plan`/`.apply`/`.destroy` passthru) cleanly without colliding with
-  `devShells.default` or adding redundant `apps`. Never commit `.tfstate`,
-  `.terraform/`, or plaintext credentials; never run `tofu apply` or
-  `tofu destroy` without explicit owner approval.
+  `devShells.default` or adding redundant `apps`. Add a `.gitignore` covering
+  `config.tf.json`, `.terraform/`, `.terraform.lock.hcl`, `*.tfstate*`, and
+  `*.tfplan`. Never commit `.tfstate`, `.terraform/`, or plaintext credentials;
+  never run `tofu apply` or `tofu destroy` without explicit owner approval.
 
 ```text
 modules/
