@@ -1,0 +1,6 @@
+# OpenTofu / terranix generated files and state
+config.tf.json
+.terraform/
+.terraform.lock.hcl
+*.tfstate*
+*.tfplan

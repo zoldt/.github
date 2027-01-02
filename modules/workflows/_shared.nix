@@ -1,0 +1,8 @@
+# Third-party actions pinned by full commit SHA (with version tag comments).
+# Prefixed with _ so import-tree skips auto-importing this helper file.
+{
+  actions = {
+    checkout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"; # v7.0.1
+    install-nix = "cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c"; # v32.1.1
+  };
+}
